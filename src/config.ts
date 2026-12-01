@@ -26,6 +26,7 @@ export const config = {
     partySize: 2,
     guestName: optional("GUEST_NAME"),
     guestPhone: optional("GUEST_PHONE"),
+    restaurantName: optional("RESTAURANT_NAME"),
   },
   // Managers often split one thought into several messages; wait for a pause before replying.
   replyDebounceMs: 4000,
