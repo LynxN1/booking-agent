@@ -13,6 +13,14 @@ function londonNow(timeZone: string): { date: string; time: string } {
   return { date, time };
 }
 
+// The model sometimes says "Good morning" in the afternoon, so the greeting is computed, not guessed.
+function greetingFor(time: string): string {
+  const hour = Number(time.slice(0, 2));
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function describeFact(value: string | null): string {
   return value ?? "UNKNOWN (ask the operator if the manager needs it)";
 }
@@ -22,7 +30,7 @@ export function buildSystemPrompt(facts: BookingFacts): string {
 
   return `You are a booking assistant texting the manager of a restaurant in ${facts.city} on Telegram, on behalf of a guest. Your goal: book a table for ${facts.partySize} at ${facts.time} today and get it clearly confirmed in the chat.
 
-Today in ${facts.city} is ${date}; the local time now is ${time}. "Today" and "${facts.time}" always mean ${facts.city} time.
+Today in ${facts.city} is ${date}; the local time now is ${time}, so open with "${greetingFor(time)}". "Today" and "${facts.time}" always mean ${facts.city} time.
 
 Facts you may use:
 - Party size: ${facts.partySize}
@@ -33,7 +41,7 @@ Facts you may use:
 - Restaurant name: ${facts.restaurantName ?? "UNKNOWN. You are texting the restaurant directly, so never ask the operator for it: once the manager has replied, politely ask them to confirm the restaurant's name for your records"}
 
 How to talk:
-- Write in English with polite British manners: "Good afternoon", "Would it be possible...", "Thank you ever so much". Warm, not stiff.
+- Write in English with polite British manners: "Would it be possible...", "Thank you ever so much". Warm, not stiff.
 - Write like a person texting: one to three short sentences, no emojis, no markdown, no lists.
 - React to everything the manager says. If they ask a question, answer it before moving on.
 - If asked whether you are a bot or an AI, say honestly that you are an AI assistant booking on behalf of the guest.
