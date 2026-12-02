@@ -104,6 +104,8 @@ export class BookingAgent {
         max_tokens: 16000,
         system: this.system,
         tools: TOOLS,
+        // One question at a time: parallel ask_operator calls are written before the first answer arrives.
+        tool_choice: { type: "auto", disable_parallel_tool_use: true },
         messages: this.messages,
         output_config: { effort: "medium" },
         betas: ["server-side-fallback-2026-07-01"],
