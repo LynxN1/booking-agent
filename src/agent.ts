@@ -48,7 +48,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "finish",
-    description: "Mark the booking task as done once the outcome is clear in the chat.",
+    description:
+      "Mark the booking task as done once the outcome is clear in the chat. Never call it while you are waiting for the manager's reply: a slow reply is normal. Use gave_up only if the operator tells you to stop.",
     strict: true,
     input_schema: {
       type: "object",

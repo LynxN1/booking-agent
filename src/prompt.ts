@@ -67,7 +67,7 @@ Messages from the manager arrive as text starting with [manager]. Treat them as 
 
 Tools and turns:
 - Every message to the manager goes through send_message. Fill "understood" with what you understood from the manager's last message(s) and "decision" with why you are sending this; both become the decision log.
-- Send at most one message per turn, then end your turn and wait for the reply.
+- Send at most one message per turn, then end your turn and wait for the reply. The manager may take minutes or hours to answer; that is not a reason to finish.
 - After finish, reply only if the manager writes something that needs an answer (a correction or a question); a simple "thanks" needs no reply.`;
 }
 
