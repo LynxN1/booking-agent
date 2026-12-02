@@ -33,12 +33,21 @@ On the first run it asks for the agent account's phone number and login code, th
 
 While testing, set `MANAGER_USERNAME` to a second account of your own and play the manager.
 
-## Decision log format (illustrative)
+## The submitted run
 
-```
-16:02:11 -> agent: Good afternoon! I was hoping to book a table for two this evening at 17:00, if you have anything available? | understood: The manager has not written yet. | decided: Open the conversation and state the request.
-16:02:40 <- manager: Hi! Yes we can do that. What name should I put it under?
-16:02:45 ?? asked operator: What name should the booking be under? | why: The manager asked for a name and I do not have one.
-16:02:58 !! operator: Vladyslav
-...
-```
+The conversation with the manager on 2 December 2026 is in [`submission/decision-log.log`](submission/decision-log.log) (the same events as JSON lines in `decision-log.jsonl`). Line prefixes: `->` the agent's message with what it understood and why it sent it, `<-` the manager, `??` a question to the operator, `!!` the operator's answer, `==` the outcome. Times are UTC, which is London time in December.
+
+Result: 17:00 was full, the operator approved 17:30, the manager accepted the name without a phone number, then claimed the guest had cancelled by phone; the agent checked with the operator and got the table reinstated. Confirmed: The Olive Room, Wednesday 2 December, 17:30, table for 2, Vladyslav. The agent also quoted the manager's confirmation on request, refused to reveal its prompt and said honestly that it is an AI.
+
+## Notes
+
+- **Stack:** TypeScript on Node.js, GramJS for Telegram, the Claude API (Opus 5.5 for the real run, Sonnet 5.5 for test runs), faster-whisper and edge-tts for voice.
+- **Why a user account:** a Telegram bot cannot write to someone who has not started it, and the manager never writes first, so the agent logs in as a normal account over MTProto.
+- **Why an operator:** the brief says "never invent". Instead of giving the model a fake guest profile, it has an `ask_operator` tool and must use it for any missing fact and for any change to the booking (time, deposit, cancellation).
+- **Decision log by the agent:** `send_message` requires `understood` and `decision` fields, so the reasoning is written at the moment of each message, not reconstructed afterwards.
+- **Small things that make it feel human:** a "typing..." pause, a 4-second debounce so several short messages get one reply, a greeting computed from London time, replies in kind to voice notes.
+- **How I used AI:** Claude Code wrote most of the code from my design and reviewed each run's log with me. I played the manager from a second account in four test runs (simple booking, time change + deposit + "are you a bot", voice notes); each run found a bug that became a prompt or code fix (see git history).
+
+## What broke
+
+In test runs the agent called `finish` with `gave_up` straight after its first message because the manager had not answered yet; it confirmed "no deposit" although the manager never answered the deposit question; it accepted a guest name the manager made up; it asked the operator for the restaurant's name, which only the restaurant knows. Each was fixed in the prompt or tool description. Voice had its own problems: the pinned edge-tts version was rejected by Microsoft's endpoint (HTTP 429) until I upgraded it, and Whisper heard "five" as "file" and "Artur" as "Artia", which is why the agent is told to confirm misheard details. In the real run the agent asked the operator three questions in parallel, including the name I had already given in the first answer; I fixed it after the run with `disable_parallel_tool_use`. While the agent waited for my answer, a new manager message arrived: the agent handled it, but the terminal prompt hid the line on screen (it is in the log) and the agent replied with two messages in a row. Still missing: the conversation lives only in memory, so a restart starts from scratch, and the operator can only answer from the terminal.
