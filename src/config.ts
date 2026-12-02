@@ -28,6 +28,11 @@ export const config = {
     guestPhone: optional("GUEST_PHONE"),
     restaurantName: optional("RESTAURANT_NAME"),
   },
+  // Star task: understand the manager's voice notes and answer a voice note with a voice note.
+  voice: {
+    enabled: process.env.VOICE_ENABLED === "true",
+    ttsVoice: "en-GB-SoniaNeural",
+  },
   // Managers often split one thought into several messages; wait for a pause before replying.
   replyDebounceMs: 4000,
 };

@@ -16,11 +16,12 @@ manager (Telegram) ──> GramJS user client ──> debounce 4 s ──> Booki
 - **Claude with three tools.** `send_message` (text plus "understood" and "decision", which become the decision log), `ask_operator` (blocks until the human answers in the terminal) and `finish`.
 - **No made-up facts.** The agent only knows the party size, the time and today's date in London (computed at start-up). The guest name and phone come from `.env` or from the operator when the manager asks. Changes to the booking (another time, a deposit) also need the operator's approval.
 - **Message batching.** Managers often send several short messages in a row, so the agent waits for a 4-second pause and answers them together.
+- **Voice notes (the star task).** An incoming voice note is transcribed locally with faster-whisper (`voice/stt.py`, run through `uv`, CPU by default so it works on any machine) and reaches the agent as `[voice message, transcribed] ...`. A voice note is answered with a voice note: edge-tts (British voice `en-GB-SoniaNeural`), converted to OGG/Opus with ffmpeg, with the text as the caption. If either step fails, the agent falls back to text and logs why. Turn it off with `VOICE_ENABLED=false`.
 - **Decision log written by the agent.** Every event is one line in `logs/run-*.log` (human-readable) and `logs/run-*.jsonl`.
 
 ## Run
 
-Requires Node.js 22+.
+Requires Node.js 22+. Voice notes also need [uv](https://docs.astral.sh/uv/) and ffmpeg.
 
 ```bash
 npm install

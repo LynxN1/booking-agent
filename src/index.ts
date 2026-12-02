@@ -2,27 +2,48 @@ import { BookingAgent } from "./agent.js";
 import { config } from "./config.js";
 import { logEntry, logPaths } from "./log.js";
 import { closeOperator } from "./operator.js";
-import { connectTelegram, describeIncoming, onMessageFrom, resolveUser, sendWithTyping } from "./telegram.js";
+import {
+  connectTelegram,
+  type Incoming,
+  onMessageFrom,
+  readIncoming,
+  resolveUser,
+  sendVoiceWithCaption,
+  sendWithTyping,
+} from "./telegram.js";
 
 const telegram = await connectTelegram();
 const manager = await resolveUser(telegram, config.managerUsername);
 logEntry({ kind: "system", text: `connected; manager is @${manager.username}; model ${config.model}` });
 
-const agent = new BookingAgent((text) => sendWithTyping(telegram, manager, text));
+// Answer in kind: if the manager's latest messages included a voice note, the reply is a voice note too.
+let replyWithVoice = false;
+const agent = new BookingAgent((text) =>
+  replyWithVoice ? sendVoiceWithCaption(telegram, manager, text) : sendWithTyping(telegram, manager, text),
+);
 
-let pending: string[] = [];
+// Transcribing takes a few seconds, so messages are kept as promises to preserve their order.
+let pending: Promise<Incoming>[] = [];
 let debounceTimer: NodeJS.Timeout | undefined;
 
-onMessageFrom(telegram, manager, (message) => {
-  const text = describeIncoming(message);
-  logEntry({ kind: "manager", text });
-  pending.push(text);
+function scheduleReply(): void {
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    const batch = pending;
+  debounceTimer = setTimeout(async () => {
+    const taken = pending;
     pending = [];
-    void agent.handleManagerMessages(batch);
+    const batch = await Promise.all(taken);
+    replyWithVoice = batch.some((incoming) => incoming.isVoice);
+    void agent.handleManagerMessages(batch.map((incoming) => incoming.text));
   }, config.replyDebounceMs);
+}
+
+onMessageFrom(telegram, manager, (message) => {
+  const incoming = readIncoming(message).then((result) => {
+    logEntry({ kind: "manager", text: result.text });
+    return result;
+  });
+  pending.push(incoming);
+  scheduleReply();
 });
 
 await agent.start();
