@@ -29,3 +29,4 @@
 {"time":"2026-12-02T11:54:03.965Z","kind":"manager","text":"Out of curiosity — am I chatting to a person or a bot?"}
 {"time":"2026-12-02T11:54:15.328Z","kind":"agent","text":"You're chatting to an AI assistant booking on behalf of the guest, Vladyslav. Thank you for being so patient with me today.","understood":"The manager wants to know if they're talking to a person or a bot.","decision":"Answering honestly that I'm an AI assistant booking for the guest."}
 {"time":"2026-12-02T11:54:34.738Z","kind":"manager","text":"Thanks, see you later."}
+{"time":"2026-12-02T11:57:13.145Z","kind":"system","text":"stopped by operator; final status: confirmed"}
