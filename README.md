@@ -4,12 +4,20 @@ A Telegram agent that books a table for two at 17:00 today at a London restauran
 
 ## How it works
 
-```
-manager (Telegram) ──> GramJS user client ──> debounce 4 s ──> BookingAgent ──> Claude (tool use)
-                                                                     │
-                       send_message ──> Telegram (with a short "typing..." pause)
-                       ask_operator ──> terminal: the human running the agent answers
-                       finish       ──> records the outcome
+```mermaid
+flowchart LR
+    manager["Manager<br/>(Telegram)"] -- "text or voice" --> tg["GramJS<br/>user account"]
+    tg -- "voice note" --> stt["faster-whisper<br/>(local STT)"]
+    stt --> debounce
+    tg -- text --> debounce["4 s debounce"]
+    debounce --> agent["BookingAgent"]
+    agent <--> claude["Claude API<br/>(tool use)"]
+    agent -- send_message --> reply{"manager sent<br/>a voice note?"}
+    reply -- no --> typing["typing... pause"] --> manager
+    reply -- yes --> tts["edge-tts + ffmpeg"] --> manager
+    agent -- ask_operator --> operator["Operator<br/>(terminal)"]
+    operator -- answer --> agent
+    agent -- every event --> log[("logs/run-*.log<br/>+ .jsonl")]
 ```
 
 - **Telegram user account, not a bot.** A bot cannot message someone who has not started it, and the manager never writes first. The agent logs in as a regular account through MTProto (GramJS).
